@@ -66,6 +66,11 @@
     color: var(--accent-ink);
     cursor: pointer;
   }
+  button.secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+  }
   button:hover:not(:disabled) { filter: brightness(1.08); }
   button:disabled { opacity: .6; cursor: wait; }
   button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -78,7 +83,8 @@
     <h1>Cat fact</h1>
     <p id="fact" aria-live="polite">Loading a fact…</p>
     <div class="row">
-      <button id="refresh" type="button">New fact???</button>
+      <button id="refresh" type="button">New fact?</button>
+      <button id="speak" type="button" class="secondary">🔊 Read fact</button>
       <span id="meta"></span>
     </div>
   </main>
@@ -91,7 +97,47 @@
   const metaEl = document.getElementById("meta");
   const btn = document.getElementById("refresh");
 
+  const speakBtn = document.getElementById("speak");
+  const canSpeak = "speechSynthesis" in window;
+  let hasFact = false;
+
+  function setSpeakLabel(speaking) {
+    speakBtn.textContent = speaking ? "⏹ Stop" : "🔊 Read aloud";
+  }
+
+  function toggleSpeech() {
+    if (!canSpeak || !hasFact) return;
+
+    // If already speaking, stop.
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      setSpeakLabel(false);
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(factEl.textContent);
+    utterance.lang = "en-US";
+    utterance.volume = 1; // maximum volume the browser allows
+    utterance.rate = 1;
+    utterance.onend = () => setSpeakLabel(false);
+    utterance.onerror = () => setSpeakLabel(false);
+
+    setSpeakLabel(true);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  if (!canSpeak) {
+    speakBtn.disabled = true;
+    speakBtn.title = "Your browser doesn't support speech.";
+  }
+  speakBtn.addEventListener("click", toggleSpeech);
+
   async function loadFact() {
+    if (canSpeak) {
+      window.speechSynthesis.cancel(); // stop reading the old fact
+      setSpeakLabel(false);
+    }
+    hasFact = false;
     btn.disabled = true;
     factEl.classList.remove("error");
     factEl.textContent = "Loading a fact…";
@@ -104,7 +150,8 @@
       if (!data.fact) throw new Error("No fact in response");
 
       factEl.textContent = data.fact;
-      // metaEl.textContent = data.length + " characters";
+      //metaEl.textContent = data.length + " characters";
+      hasFact = true;
     } catch (err) {
       console.error(err);
       factEl.classList.add("error");
