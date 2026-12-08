@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cat Fact</title>
+<style>
+  :root {
+    --bg: #eef2ff;
+    --card: #ffffff;
+    --ink: #1e2347;
+    --muted: #5b6190;
+    --accent: #3b3fd8;
+    --accent-ink: #ffffff;
+    --error: #b42318;
+    --border: #d5dbf7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12142b;
+      --card: #1c1f3f;
+      --ink: #eef0ff;
+      --muted: #a2a8d6;
+      --accent: #8c90ff;
+      --accent-ink: #12142b;
+      --error: #ff8f85;
+      --border: #333865;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    width: 100%;
+    max-width: 34rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 2rem 1.75rem;
+  }
+  h1 { margin: 0 0 1.25rem; font-size: 1.25rem; }
+  .icon { font-size: 2.5rem; line-height: 1; margin-bottom: .75rem; }
+  #fact {
+    margin: 0 0 1.5rem;
+    min-height: 6rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.4rem;
+    line-height: 1.5;
+  }
+  #fact.error { color: var(--error); font-family: inherit; font-size: 1rem; }
+  .row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    padding: .7rem 1.25rem;
+    border: 0;
+    border-radius: .6rem;
+    background: var(--accent);
+    color: var(--accent-ink);
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.08); }
+  button:disabled { opacity: .6; cursor: wait; }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #meta { color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+  <main>
+    <div class="icon" aria-hidden="true">🐱</div>
+    <h1>Cat fact</h1>
+    <p id="fact" aria-live="polite">Loading a fact…</p>
+    <div class="row">
+      <button id="refresh" type="button">New fact???</button>
+      <span id="meta"></span>
+    </div>
+  </main>
+
+<script>
+  // Same request as: curl https://catfact.ninja/fact
+  const API_URL = "https://catfact.ninja/fact";
+
+  const factEl = document.getElementById("fact");
+  const metaEl = document.getElementById("meta");
+  const btn = document.getElementById("refresh");
+
+  async function loadFact() {
+    btn.disabled = true;
+    factEl.classList.remove("error");
+    factEl.textContent = "Loading a fact…";
+    metaEl.textContent = "";
+
+    try {
+      const res = await fetch(API_URL, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (!data.fact) throw new Error("No fact in response");
+
+      factEl.textContent = data.fact;
+      // metaEl.textContent = data.length + " characters";
+    } catch (err) {
+      console.error(err);
+      factEl.classList.add("error");
+      factEl.textContent = "Couldn't load a fact. Check your internet connection and click Refresh fact to try again.";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  btn.addEventListener("click", loadFact);
+  loadFact(); // show a fact on first load
+</script>
+</body>
+</html>
